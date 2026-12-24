@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chatbot Jadwal Dokter RS Sehat</title>
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; background-color: #f0f4f8; margin: 0; padding: 0; display: flex; justify-content: center; align-items: center; height: 100vh; }
+        .chat-container { width: 100%; max-width: 450px; height: 600px; background: white; border-radius: 15px; box-shadow: 0 5px 20px rgba(0,0,0,0.1); display: flex; flex-direction: column; overflow: hidden; }
+        .chat-header { background-color: #0084ff; color: white; padding: 15px; text-align: center; font-weight: bold; font-size: 1.1rem; }
+        .chat-header p { margin: 3px 0 0; font-size: 0.8rem; opacity: 0.9; }
+        .chat-box { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; background: #f9fbfd; }
+        .message { max-width: 80%; padding: 10px 14px; border-radius: 12px; font-size: 0.95rem; line-height: 1.4; }
+        .bot { background-color: #e3f2fd; color: #0d47a1; align-self: flex-start; border-bottom-left-radius: 2px; }
+        .user { background-color: #0084ff; color: white; align-self: flex-end; border-bottom-right-radius: 2px; }
+        .options-container { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 5px; }
+        .option-btn { background: white; border: 1.5px solid #0084ff; color: #0084ff; padding: 8px 12px; border-radius: 20px; font-size: 0.85rem; cursor: pointer; transition: all 0.2s; }
+        .option-btn:hover { background: #0084ff; color: white; }
+        .chat-input-area { display: flex; padding: 12px; border-top: 1px solid #e0e0e0; background: white; }
+        .chat-input { flex: 1; border: 1px solid #ccc; border-radius: 20px; padding: 10px 15px; outline: none; font-size: 0.9rem; }
+        .send-btn { background: #0084ff; color: white; border: none; border-radius: 50%; width: 40px; height: 40px; margin-left: 8px; cursor: pointer; font-size: 1rem; display: flex; align-items: center; justify-content: center; }
+    </style>
+</head>
+<body>
+
+<div class="chat-container">
+    <div class="chat-header">
+        🏥 Asisten Jadwal Dokter RS Sehat
+        <p>Tanya jadwal praktik dokter dengan mudah</p>
+    </div>
+    <div class="chat-box" id="chatBox">
+        <div class="message bot">
+            Halo! Selamat datang di Layanan Informasi Jadwal Dokter RS Sehat. 👋<br><br>
+            Ada yang bisa saya bantu hari ini? Silakan pilih menu di bawah atau ketik langsung nama poli/dokter:
+            <div class="options-container">
+                <button class="option-btn" onclick="sendOption('Poli Anak')">👶 Poli Anak</button>
+                <button class="option-btn" onclick="sendOption('Poli Penyakit Dalam')">🩺 Penyakit Dalam</button>
+                <button class="option-btn" onclick="sendOption('Poli Gigi')">🦷 Poli Gigi</button>
+                <button class="option-btn" onclick="sendOption('Poli Kandungan')">🤰 Poli Kandungan</button>
+                <button class="option-btn" onclick="sendOption('Cara Daftar')">📝 Cara Daftar</button>
+            </div>
+        </div>
+    </div>
+    <div class="chat-input-area">
+        <input type="text" id="userInput" class="chat-input" placeholder="Ketik poli atau nama dokter..." onkeypress="handleKeyPress(event)">
+        <button class="send-btn" onclick="sendMessage()">➔</button>
+    </div>
+</div>
+
+<script>
+    // Data Jadwal Dokter (Bisa Anda edit/ubah kapan saja sesuai kebutuhan)
+    const jadwalDokter = {
+        anak: "👶 **JADWAL POLI ANAK**:<br>• **dr. Budi Santoso, Sp.A**<br>  Senin - Kamis: 08.00 - 12.00 WIB<br>• **dr. Siti Aminah, Sp.A**<br>  Rabu & Jumat: 13.00 - 16.00 WIB",
+        dalam: "🩺 **JADWAL POLI PENYAKIT DALAM**:<br>• **dr. Hendra Wijaya, Sp.PD**<br>  Senin, Selasa, Kamis: 09.00 - 13.00 WIB<br>• **dr. Rina Kartika, Sp.PD**<br>  Rabu & Jumat: 10.00 - 14.00 WIB",
+        gigi: "🦷 **JADWAL POLI GIGI**:<br>• **drg. Ahmad Fauzi**<br>  Senin - Jumat: 08.00 - 12.00 WIB<br>• **drg. Amanda Putri**<br>  Senin, Rabu, Sabtu: 14.00 - 17.00 WIB",
+        kandungan: "🤰 **JADWAL POLI KANDUNGAN & KEBIDANAN**:<br>• **dr. Yusuf Pratama, Sp.OG**<br>  Senin - Rabu: 08.00 - 11.00 WIB<br>• **dr. Dewi Lestari, Sp.OG**<br>  Kamis - Sabtu: 13.00 - 16.00 WIB",
+        daftar: "📝 **CARA PENDAFTARAN**:<br>1. Pendaftaran online via WA: 0812-3456-7890<br>2. Datang langsung ke Loket Pendaftaran minimal 30 menit sebelum jadwal dokter.<br>3. Bawa KTP/BPJS/Kartu Berobat."
+    };
+
+    const chatBox = document.getElementById('chatBox');
+    const userInput = document.getElementById('userInput');
+
+    function appendMessage(text, sender, isHtml = false) {
+        const msgDiv = document.createElement('div');
+        msgDiv.classList.add('message', sender);
+        if (isHtml) {
+            msgDiv.innerHTML = text;
+        } else {
+            msgDiv.textContent = text;
+        }
+        chatBox.appendChild(msgDiv);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function handleKeyPress(e) {
+        if (e.key === 'Enter') sendMessage();
+    }
+
+    function sendOption(text) {
+        appendMessage(text, 'user');
+        setTimeout(() => processResponse(text), 600);
+    }
+
+    function sendMessage() {
+        const text = userInput.value.trim();
+        if (!text) return;
+        appendMessage(text, 'user');
+        userInput.value = '';
+        setTimeout(() => processResponse(text), 600);
+    }
+
+    function processResponse(text) {
+        const input = text.toLowerCase();
+        let reply = "";
+
+        if (input.includes('anak') || input.includes('budi') || input.includes('siti')) {
+            reply = jadwalDokter.anak;
+        } else if (input.includes('dalam') || input.includes('hendra') || input.includes('rina')) {
+            reply = jadwalDokter.dalam;
+        } else if (input.includes('gigi') || input.includes('ahmad') || input.includes('amanda')) {
+            reply = jadwalDokter.gigi;
+        } else if (input.includes('kandungan') || input.includes('yusuf') || input.includes('dewi') || input.includes('obgyn')) {
+            reply = jadwalDokter.kandungan;
+        } else if (input.includes('daftar') || input.includes('cara') || input.includes('registrasi')) {
+            reply = jadwalDokter.daftar;
+        } else if (input.includes('halo') || input.includes('hai') || input.includes('pagi') || input.includes('siang') || input.includes('sore')) {
+            reply = "Halo! Ada yang bisa saya bantu? Silakan ketik nama poli (Anak, Dalam, Gigi, Kandungan) atau ketik 'Daftar' untuk informasi registrasi.";
+        } else {
+            reply = "Maaf, saya belum mengenali poli atau dokter tersebut. Silakan ketik:<br>• <b>Anak</b> (Poli Anak)<br>• <b>Dalam</b> (Poli Penyakit Dalam)<br>• <b>Gigi</b> (Poli Gigi)<br>• <b>Kandungan</b> (Poli Kandungan)<br>• <b>Daftar</b> (Info pendaftaran)";
+        }
+
+        appendMessage(reply, 'bot', true);
+    }
+</script>
+
+</body>
+</html>
